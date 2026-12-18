@@ -147,7 +147,7 @@
 %bcond_with          liburiparser
 %endif
 
-%global upver        8.5.13
+%global upver        8.5.14
 
 Summary: PHP scripting language for creating dynamic web sites
 Name: %{php_main}
@@ -223,6 +223,9 @@ Patch47: php-8.4.0-phpinfo.patch
 Patch48: php-8.5.0-openssl-ec-param.patch
 
 Patch60: php-5.6.31-no-scan-dir-override.patch
+# Refuse Pdo\Sqlite::loadExtension() and SQLite3::loadExtension() in every
+# web server SAPI; upstream refuses them only in ZTS builds
+Patch61: php-8.5.14-sqlite-loadext.patch
 
 # Upstream fixes (100+)
 
@@ -728,6 +731,7 @@ possibility to act as a socket server as well as a client.
 %patch -P48 -p1 -b .ec-param
 
 %patch -P60 -p1
+%patch -P61 -p1 -b .sqlite-loadext
 
 # upstream patches
 
@@ -944,7 +948,7 @@ ln -sf ../configure
     --with-openssl \
     --with-openssl-argon2 \
     --without-password-argon2 \
-    --with-pdo-odbc=unixODBC,%{_prefix} \
+    --without-pdo-odbc \
     --with-pic \
     --with-system-ciphers \
     --with-system-tzdata \
@@ -1535,6 +1539,16 @@ exit 0
 %endif
 
 %changelog
+* Fri Dec 18 2026 Alexander Ursu <alexander.ursu@gmail.com> - 8.5.14-1
+- Build without PDO_ODBC: it was compiled into every SAPI, including the
+  Apache module, and loads the driver library a DSN names into the process
+- Refuse Pdo\Sqlite::loadExtension() and SQLite3::loadExtension() in web
+  server SAPIs: upstream refuses them only in ZTS builds, so in this NTS
+  build a script could load a library into the web server process
+
+* Wed Dec 16 2026 Remi Collet <remi@remirepo.net> - 8.5.14-1
+- Update to 8.5.14 - http://www.php.net/releases/8_5_14.php
+
 * Thu Nov 19 2026 Remi Collet <remi@remirepo.net> - 8.5.13-1
 - Update to 8.5.13 - http://www.php.net/releases/8_5_13.php
 
