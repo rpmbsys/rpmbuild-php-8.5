@@ -1,0 +1,45 @@
+diff -ruN php-8.5.14.orig/ext/pdo_sqlite/pdo_sqlite.c php-8.5.14/ext/pdo_sqlite/pdo_sqlite.c
+--- php-8.5.14.orig/ext/pdo_sqlite/pdo_sqlite.c
++++ php-8.5.14/ext/pdo_sqlite/pdo_sqlite.c
+@@ -91,15 +91,17 @@
+ 
+ 	db_handle = (pdo_sqlite_db_handle *)dbh->driver_data;
+ 
+-#ifdef ZTS
++	/* Upstream refuses this only in ZTS builds. In an NTS build running inside a
++	 * web server (the Apache module) the library named by the script would be
++	 * loaded into the server process, so refuse it in every web server SAPI.
++	 * CLI, CGI and embed are unchanged. */
+ 	if ((strncmp(sapi_module.name, "cgi", 3) != 0) &&
+ 		(strcmp(sapi_module.name, "cli") != 0) &&
+ 		(strncmp(sapi_module.name, "embed", 5) != 0)
+ 	) {
+-		zend_throw_exception_ex(php_pdo_get_exception(), 0, "Not supported in multithreaded Web servers");
++		zend_throw_exception_ex(php_pdo_get_exception(), 0, "Loading SQLite extensions is not supported in Web servers");
+ 		RETURN_THROWS();
+ 	}
+-#endif
+ 
+ 	if (!VCWD_REALPATH(extension, fullpath)) {
+ 		zend_throw_exception_ex(php_pdo_get_exception(), 0, "Unable to load extension \"%s\"", extension);
+diff -ruN php-8.5.14.orig/ext/sqlite3/sqlite3.c php-8.5.14/ext/sqlite3/sqlite3.c
+--- php-8.5.14.orig/ext/sqlite3/sqlite3.c
++++ php-8.5.14/ext/sqlite3/sqlite3.c
+@@ -414,14 +414,14 @@
+ 
+ 	SQLITE3_CHECK_INITIALIZED(db_obj, db_obj->initialised, SQLite3)
+ 
+-#ifdef ZTS
++	/* Upstream refuses this only in ZTS builds; refuse it in every web server
++	 * SAPI whatever sqlite3.extension_dir says (CLI, CGI and embed unchanged). */
+ 	if ((strncmp(sapi_module.name, "cgi", 3) != 0) &&
+ 		(strcmp(sapi_module.name, "cli") != 0) &&
+ 		(strncmp(sapi_module.name, "embed", 5) != 0)
+-	) {		php_sqlite3_error(db_obj, 0, "Not supported in multithreaded Web servers");
++	) {		php_sqlite3_error(db_obj, 0, "Loading SQLite extensions is not supported in Web servers");
+ 		RETURN_FALSE;
+ 	}
+-#endif
+ 
+ 	if (!SQLITE3G(extension_dir)) {
+ 		php_sqlite3_error(db_obj, 0, "SQLite Extensions are disabled");
